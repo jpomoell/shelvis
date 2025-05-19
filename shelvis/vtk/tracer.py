@@ -137,8 +137,9 @@ class StreamTracer:
         self.tracer.Update()
 
         # Get the points of the curve
-        curve = shelvis.vtk.util.as_npy_array(self.tracer.output.points.data)
-
+        #curve = shelvis.vtk.util.as_npy_array(self.tracer.output.points.data)
+        curve = shelvis.vtk.util.as_npy_array(self.tracer.GetOutput().GetPoints().data)
+        
         if self.integration_direction == "both":
             return self._split_curve(curve).T
         else:

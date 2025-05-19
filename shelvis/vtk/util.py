@@ -41,9 +41,11 @@ def as_vtk_array(arr : numpy.typing.ArrayLike,
         A VTK-compatible data array.
     """
 
-    if not isinstance(arr, np.ndarray):
-        msg = f'Unsupported input array type ({type(arr)}).'
-        raise TypeError(msg)
+    arr = np.asarray(arr)
+    
+    #if not isinstance(arr, np.ndarray):
+    #    msg = f'Unsupported input array type ({type(arr)}).'
+    #    raise TypeError(msg)
     
     # Ensure that the data is contiguous
     if not arr.flags.contiguous:
