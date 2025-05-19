@@ -64,7 +64,7 @@ class DatasetBase:
                                        deep_copy=True))
 
         # Register the unit of the data
-        self._unit_of[name] = _unit.si.bases[0]
+        self._unit_of[name] = astropy.units.Unit(_unit.si/_unit.si.scale)
 
     def add_vector(self, data, name, unit):
         """Add a vector field to the dataset
@@ -103,4 +103,4 @@ class DatasetBase:
         _vtkdata.AddArray(vtk_vector_field)
 
         # Register the unit of this variable
-        self._unit_of[name] = _unit.si.bases[0]
+        self._unit_of[name] = astropy.units.Unit(_unit.si/_unit.si.scale)

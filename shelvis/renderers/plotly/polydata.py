@@ -70,6 +70,8 @@ class PolyDataPlot:
                        #x=1.01, y=0.20, len=0.5, 
                        #title=dict(text=colorbar_title))
 
+            settings["lighting"] = dict(vertexnormalsepsilon=0)
+
             settings["showlegend"] = True
 
         else:

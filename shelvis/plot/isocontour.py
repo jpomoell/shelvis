@@ -53,11 +53,15 @@ class IsocontourPlot(shelvis.widgets.plot.PlotWidget):
         self._paint_varname = color
 
         # The unit of the plot
-        self._unit = self._data_unit if unit is None else astropy.units.Unit(unit)
+        self._unit = astropy.units.Unit(data.unit(variable)) if unit is None else astropy.units.Unit(unit)
 
         # Create the contour value selection widget
         self._widget = shelvis.widgets.contour.Contour(value=value, unit=self.unit)
         self._widget.contour.SetInputData(data)
+
+    @property
+    def contour(self):
+        return self._widget
 
     @property
     def variable(self):

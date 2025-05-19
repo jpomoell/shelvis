@@ -163,14 +163,20 @@ class ColormapWidget(ipywidgets.GridBox):
         self._set_default_range()
 
     def _set_default_range(self, fraction=0.5):
-        
-        # Min and max of current plot
+
+        _min = self._plot.cmin
+        _max = self._plot.cmax
+
+        # Min and max of current plot        
         if self._plot.intensity is not None:
-            _min = self._plot.intensity.min()
-            _max = self._plot.intensity.max()
-        else:
-            _min = self._plot.cmin
-            _max = self._plot.cmax
+            if len(self._plot.intensity) > 0:
+                _min = self._plot.intensity.min()
+                _max = self._plot.intensity.max()
+
+        if _min is None:
+            _min = 0.0
+        if _max is None:
+            _max = 0.0
 
         _mid = 0.5*(_min + _max)
         _dis = fraction*np.abs(_max - _min)
