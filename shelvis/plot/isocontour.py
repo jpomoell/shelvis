@@ -8,6 +8,7 @@
 """Isocontour plot widget
 """
 
+import numpy as np
 import astropy.units
 from traitlets import HasTraits
 
@@ -27,19 +28,21 @@ class IsocontourPlot(shelvis.widgets.plot.PlotWidget):
     ----------
     data : 
         The object containing the mesh and data
-    surface:
-        A widget providing the surface to extract and plot
     name: str
         Descriptive unique name for the plot
     variable: str
-        The name of the scalar in `data` to use to extract the surface
-    color: str, default: None
-        Name of the scalar in `data` used to color the surface
+        The name of the scalar in `data` that defines the surface of constant value
+    value: float
+        The value of the constant that defines the isosurface
     unit : str or astropy.units.Unit, default: None
-        The unit to use in the plot. If `None`, the same unit as in the data is used.
+        The unit of `value`. If `None`, the same unit as in the data is used.            
+    color: str, default: None
+        Name of a scalar in `data` used to color the surface. If `None`, the same as `variable`. 
+    color_unit : str or astropy.units.Unit, default: None
+        The unit to use when painting using `color`.
     """
 
-    def __init__(self, data, name, variable, value=None, unit=None, color=None):
+    def __init__(self, data, name, variable, value=None, unit=None, color=None, color_unit=None):
 
         super().__init__(name=name)
 
@@ -50,13 +53,26 @@ class IsocontourPlot(shelvis.widgets.plot.PlotWidget):
         self._contour_varname = variable
 
         # Name of the variable in the dataset that is used to paint the contour
-        self._paint_varname = color
+        self._paint_varname = color if color is not None else variable
 
-        # The unit of the plot
-        self._unit = astropy.units.Unit(data.unit(variable)) if unit is None else astropy.units.Unit(unit)
+        # The unit in the isosurface slider
+        _slider_unit = astropy.units.Unit(data.unit(variable)) if unit is None else astropy.units.Unit(unit)
+
+        # The unit to use when coloring the surface 
+        if color_unit is not None:
+            self._paint_unit = astropy.units.Unit(color_unit)
+        else:
+            self._paint_unit = _slider_unit if color is None else data.unit(color)
+        
+        # The main unit of the plot is the paint unit
+        self._unit = self._paint_unit
 
         # Create the contour value selection widget
-        self._widget = shelvis.widgets.contour.Contour(value=value, unit=self.unit)
+        if value is None or np.isclose(value, 0.0):
+            self._widget = shelvis.widgets.contour.Contour(value=0.0, unit=_slider_unit)
+        else:
+            self._widget = shelvis.widgets.contour.Contour(value=value, min=value/2.0, max=value*2.0, unit=_slider_unit)
+
         self._widget.contour.SetInputData(data)
 
     @property
@@ -68,6 +84,12 @@ class IsocontourPlot(shelvis.widgets.plot.PlotWidget):
         """Returns the name of the variable used to define the isocontour
         """
         return self._contour_varname
+
+    @property
+    def color_unit(self):
+        """Returns the unit of the variable used to color the isocontour
+        """
+        return self._paint_unit        
 
     @property
     def _scale(self):
@@ -95,37 +117,30 @@ class IsocontourPlot(shelvis.widgets.plot.PlotWidget):
         # Get the polydata of the contour surface
         poly_data = self._widget.contour.output
 
-        # Ensure painting variable is active
-        if self._paint_varname is not None:
+        # Ensure paint variable is active
+        if self._paint_varname is not self.variable:
             self._data.GetPointData().SetActiveScalars(self._paint_varname)
-
-        # If no coloring variable has been provided, use the same variable
-        # as for constructing the surface. 
-        paint_var = self.variable if self._paint_varname is None else self._paint_varname
         
-        return PolyDataPlot.create_plot(poly_data, 
-                                        name=paint_var,
+        return PolyDataPlot.create_plot(poly_data,
+                                        name=self._paint_varname,
                                         unit=self.unit,
                                         scale=self._scale)
     
     def update(self, change=None):
-
 
         self._data.GetPointData().SetActiveScalars(self.variable)
         self._widget.contour.Update()
         
         poly_data = self._widget.contour.output
 
-        # Ensure painting variable is active
-        if self._paint_varname is not None:
+        # Ensure paint variable is active
+        if self._paint_varname is not self.variable:
             self._data.GetPointData().SetActiveScalars(self._paint_varname)
 
-        paint_var = self.variable if self._paint_varname is None else self._paint_varname
-        
         with self._plot.parent.batch_update():
             PolyDataPlot.update(self._plot, 
                                 poly_data, 
-                                name=paint_var,
+                                name=self._paint_varname,
                                 unit=self.unit,
                                 scale=self._scale)
       
